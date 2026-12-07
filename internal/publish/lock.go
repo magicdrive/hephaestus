@@ -81,6 +81,11 @@ func lock(ctx context.Context, d *Deps) (*fileLock, error) {
 
 // lockFile locks lockName in dir.
 func lockFile(dir string, now func() time.Time) (*fileLock, error) {
+	return lockFileWithGrace(dir, now, func() { time.Sleep(legacyGrace) })
+}
+
+// lockFileWithGrace allows tests to synchronize a legacy write with the grace period.
+func lockFileWithGrace(dir string, now func() time.Time, waitLegacy func()) (*fileLock, error) {
 	p := filepath.Join(dir, lockName)
 	if err := lockableFS(dir); err != nil {
 		return nil, fmt.Errorf("refusing to lock %s: %w; run publish from a clone on a local disk", p, err)
@@ -123,7 +128,7 @@ func lockFile(dir string, now func() time.Time) (*fileLock, error) {
 		return refuse(fmt.Errorf("read publish lock %s: %w", p, err))
 	}
 	if content == "" && !created {
-		time.Sleep(legacyGrace)
+		waitLegacy()
 		if content, err = readLock(f); err != nil {
 			return refuse(fmt.Errorf("read publish lock %s: %w", p, err))
 		}
