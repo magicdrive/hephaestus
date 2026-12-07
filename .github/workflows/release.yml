@@ -23,7 +23,7 @@ jobs:
     needs: [ci]
     # Pinned: ubuntu-latest moves to 26.04 in November 2026 (actions/runner-images#14748);
     # the release path changes its image only through a reviewed pull request.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -55,7 +55,7 @@ jobs:
     needs: [ci, provenance]
     # Pinned: ubuntu-latest moves to 26.04 in November 2026 (actions/runner-images#14748);
     # the release path changes its image only through a reviewed pull request.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -89,7 +89,7 @@ jobs:
     needs: [provenance, ci, build]
     # Pinned: ubuntu-latest moves to 26.04 in November 2026 (actions/runner-images#14748);
     # the release path changes its image only through a reviewed pull request.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     environment: release
     permissions:
       contents: write     # create the release and upload assets
