@@ -173,19 +173,26 @@ func TestLockLegacyStartingDuringGrace(t *testing.T) {
 	if err := os.WriteFile(p, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	done := make(chan error, 1)
-	go func() {
-		time.Sleep(legacyGrace / 4)
-		f, err := os.OpenFile(p, os.O_WRONLY, 0)
-		if err == nil {
-			_, err = f.WriteString("pid 4242\n")
-			_ = f.Close()
+	var werr error
+	waited := false
+	l, err := lockFileWithGrace(dir, nil, func() {
+		waited = true
+		f, e := os.OpenFile(p, os.O_WRONLY, 0)
+		if e != nil {
+			werr = e
+			return
 		}
-		done <- err
-	}()
-	_, err := lockFile(dir, nil)
-	if werr := <-done; werr != nil {
+		_, e = f.WriteString("pid 4242\n")
+		werr = errors.Join(e, f.Close())
+	})
+	if l != nil {
+		defer l.unlock()
+	}
+	if werr != nil {
 		t.Fatal(werr)
+	}
+	if !waited {
+		t.Fatal("existing empty lock did not enter the grace period")
 	}
 	if err == nil || !strings.Contains(err.Error(), "pid 4242") {
 		t.Fatalf("err = %v", err)
